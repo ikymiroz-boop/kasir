@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Kasir kasir iky saung — POS Tablet</title>
+
+  <!--
+    ================================================
+    KASIR IKY SAUNG  — POS TABLET STYLE
+    Author   : M RIZKI MIROZ (X.RPL2)
+    Feature  : 2-panel POS mirip referensi (pesanan kiri, produk kanan)
+    Notes    :
+      - Tanpa framework; murni HTML+CSS+JS
+      - Responsif untuk tablet (1024x768) & desktop
+      - Foto produk menggunakan URL publik (Wikipedia & sumber bebas)
+      - Komentar melimpah agar mudah dipelajari / dimodifikasi
+      - Tersedia: login opsional, kategori, search, diskon, PPN, rounding
+      - Struk (print-friendly) + QRIS mock
+    ================================================
+  -->
+
+  <style>
+    :root{
+      --sky-50:#f0f9ff;
+      --sky-100:#e0f2fe;
+      --sky-200:#bae6fd;
+      --sky-300:#7dd3fc;
+      --sky-400:#38bdf8;
+      --sky-500:#0ea5e9; /* header utama */
+      --sky-600:#0284c7;
+      --slate-50:#f8fafc;
+      --slate-100:#f1f5f9; /* latar app */
+      --slate-200:#e2e8f0;
+      --slate-300:#cbd5e1;
+      --slate-400:#94a3b8;
+      --slate-500:#64748b;
+      --slate-600:#475569;
+      --emerald-500:#0e98e7;
+      --emerald-600:#16a34a;
+      --rose-500:#ef4444;
+      --amber-500:#f59e0b;
+      --indigo-600:#4f46e5;
+      --radius:14px;
+      --shadow:0 8px 20px rgba(2,8,23,.08);
+    }
+
+    /* Reset ringkas */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans", "Helvetica Neue", "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+      background: var(--slate-100);
+      color:#0f172a;
+      overflow:hidden; /* seperti app tablet */
+    }
+
+    /* Header biru di atas */
+    header.appbar{
+      background:linear-gradient(180deg,var(--sky-500),var(--sky-600));
+      color:#fff;
+      padding:14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      box-shadow: var(--shadow);
+      position:relative;
+      z-index:5;
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+      font-weight:800; letter-spacing:.3px; font-size:18px;
+    }
+    .brand .logo{
+      width:34px; height:34px; border-radius:10px;
+      background: rgba(255,255,255,.15);
+      display:grid; place-items:center; font-size:18px;
+      border:1px solid rgba(255,255,255,.25);
+      backdrop-filter: blur(2px);
+    }
+    .top-actions{
+      display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    }
+    .badge{
+      background:rgba(255,255,255,.15);
+      border:1px solid rgba(255,255,255,.25);
+      color:#fff; padding:6px 10px; border-radius:10px; font-size:13px;
+    }
+    .pill{
+      background:#fff; color:var(--sky-600);
+      padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;
+    }
+
+    /* Kontainer 2 kolom utama */
+    .app{
+      height: calc(100% - 62px); /* sisa tinggi setelah header */
+      display:grid;
+      grid-template-columns: 42% 58%; /* kiri pesanan, kanan produk */
+      gap:12px;
+      padding:12px;
+    }
+
+    /* Kartu umum */
+    .card{
+      background:#fff; border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden; display:flex; flex-direction:column;
+      min-height:0; /* untuk overflow scroll */
+    }
+
+    /* ====== PANEL KIRI: PESANAN ====== */
+    .left{
+      min-width:300px;
+    }
+    .left .toolbar{
+      padding:12px; border-bottom:1px solid var(--slate-200);
+      display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    }
+    .segmented{
+      display:flex; background:var(--slate-100); padding:4px; border-radius:999px; gap:4px;
+      border:1px solid var(--slate-200);
+    }
+    .segmented button{
+      border:0; background:transparent; padding:7px 12px; border-radius:999px; cursor:pointer; font-weight:600; color:var(--slate-600);
+    }
+    .segmented button.active{ background:#fff; color:var(--sky-600); box-shadow:0 2px 8px rgba(2,132,199,.25)}
+    .mini-btn{
+      border:1px solid var(--slate-200); background:#fff; color:var(--slate-700);
+      padding:8px 10px; border-radius:10px; cursor:pointer; font-weight:600;
+    }
+
+    .order-header{
+      padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+      border-bottom:1px dashed var(--slate-200); background: var(--slate-50);
+    }
+    .order-header .title{
+      font-weight:800; letter-spacing:.3px;
+    }
+
+    .order-list{
+      padding:10px 12px; overflow:auto; flex:1;
+    }
+    .order-item{
+      display:grid; grid-template-columns: 1fr 88px 88px 36px; gap:10px;
+      align-items:center; padding:10px 0; border-bottom:1px solid var(--slate-200);
+      font-size:14px;
+    }
+    .order-item .name{font-weight:700}
+    .qty-group{
+      display:flex; align-items:center; justify-content:flex-end; gap:6px;
+    }
+    .qty-btn{
+      width:30px; height:30px; border:1px solid var(--slate-300); background:#fff; border-radius:8px; cursor:pointer; font-weight:900;
+    }
+    .qty-num{
+      min-width:28px; text-align:center; font-weight:800; color:var(--slate-700);
+    }
+    .price, .line-total{
+      text-align:right; font-variant-numeric: tabular-nums;
+    }
+    .remove-btn{
+      width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:8px; cursor:pointer; background: var(--rose-500); color:#fff; font-weight:800;
+    }
+
+    .summary{
+      border-top:1px solid var(--slate-200);
+      background:linear-gradient(180deg,#fff,var(--slate-50));
+      padding:10px 12px; display:grid; gap:8px;
+    }
+    .row{
+      display:flex; align-items:center; justify-content:space-between; font-size:14px;
+    }
+    .row strong{font-variant-numeric:tabular-nums}
+    .help{
+      color:var(--slate-500); font-size:12px;
+    }
+    .total-panel{
+      margin-top:4px; padding:10px; border-radius:12px; background: var(--sky-50); border:1px solid var(--sky-200);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .total-panel .grand{
+      font-size:22px; font-weight:900; color:var(--sky-600); letter-spacing:.2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pay-actions{
+      display:grid; grid-template-columns: repeat(8, 1fr); gap:8px; margin-top:10px;
+    }
+    .icon-btn{
+      border:1px solid var(--slate-200); background:#fff; padding:10px 6px; border-radius:12px; text-align:center; cursor:pointer; font-size:12px; color:var(--slate-700);
+    }
+    .icon-btn:active{ transform: translateY(1px)}
+    .icon-btn .big{ display:block; font-size:18px; margin-bottom:4px}
+
+    .checkout-bar{
+      display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;
+    }
+    .pay-btn{
+      flex:1; background:var(--emerald-500); color:#fff; border:0; border-radius:12px; padding:14px 14px; font-weight:900; letter-spacing:.3px; cursor:pointer; font-size:16px;
+    }
+    .pay-btn:hover{ background:var(--emerald-600)}
+    .secondary-btn{
+      background:#fff; border:1px solid var(--slate-300); color:var(--slate-700); font-weight:800; border-radius:12px; padding:14px 12px; cursor:pointer;
+    }
+
+    /* ====== PANEL KANAN: PRODUK ====== */
+    .right .topbar{
+      padding:10px 12px; border-bottom:1px solid var(--slate-200); background:#fff; display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    }
+    .search{
+      flex:1; display:flex; align-items:center; gap:8px; background:var(--slate-100); border:1px solid var(--slate-200); border-radius:12px; padding:8px 10px;
+    }
+    .search input{
+      border:0; outline:0; background:transparent; flex:1; font-size:14px;
+    }
+    .filters{
+      display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    }
+    .select{
+      appearance:none; -webkit-appearance:none;
+      background:#fff url('data:image/svg+xml;utf8,<svg xmlns="c:\Users\USER\Documents\rheaksir\images\background.jpg" width="18" height="18" fill="%2364748b" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5z"/></svg>') no-repeat right 10px center / 16px;
+      border:1px solid var(--slate-200); border-radius:12px; padding:9px 36px 9px 12px; font-weight:700; color:var(--slate-700);
+    }
+    .barcode{
+      border:1px dashed var(--slate-300); border-radius:12px; padding:9px 12px; background: var(--slate-50); font-weight:700; color:var(--slate-600);
+    }
+
+    .product-scroller{
+      padding:12px; overflow:auto; flex:1; background: var(--slate-50);
+    }
+    .grid{
+      display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap:12px;
+    }
+    .product{
+      background:#fff; border-radius:14px; overflow:hidden; border:1px solid var(--slate-200); box-shadow:0 4px 12px rgba(15,23,42,.06);
+      display:flex; flex-direction:column; cursor:pointer; transition:.15s transform ease;
+    }
+    .product:hover{ transform: translateY(-2px)}
+    .product .thumb{
+      height:110px; background:#dbeafe; display:block; overflow:hidden;
+    }
+    .product .thumb img{
+      width:100%; height:100%; object-fit:cover; display:block;
+    }
+    .product .meta{
+      padding:8px 10px 10px 10px; display:grid; gap:6px;
+    }
+    .product .title{
+      font-size:13px; font-weight:800; line-height:1.25;
+      height:2.5em; overflow:hidden;
+    }
+    .product .price{
+      font-weight:900; color:var(--indigo-600); font-variant-numeric: tabular-nums;
+    }
+    .chips{
+      display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;
+    }
+    .chip{
+      border:1px solid var(--slate-300); background:#fff; color:var(--slate-700); padding:6px 10px; border-radius:999px; font-size:12px; cursor:pointer; font-weight:700;
+    }
+    .chip.active{ background: var(--sky-100); border-color: var(--sky-300); color: var(--sky-700)}
+
+    /* Footer status (opsional) */
+    .footer{
+      position:fixed; right:12px; bottom:12px; background:#fff; border:1px solid var(--slate-200); border-radius:12px; padding:6px 10px; color:var(--slate-600); font-size:12px; box-shadow: var(--shadow);
+    }
+
+    /* ====== MODAL (Struk / QRIS / About) ====== */
+    .modal{
+      position:fixed; inset:0; display:none; place-items:center; background:rgba(15,23,42,.25);
+      padding:20px; z-index:50;
+    }
+    .modal.show{ display:grid;}
+    .dialog{
+      width:min(880px, 96vw); max-height: 88vh; background:#fff; border-radius:16px; overflow:hidden; box-shadow: 0 24px 80px rgba(2,8,23,.3); display:flex; flex-direction:column;
+    }
+    .dialog header{
+      background:linear-gradient(180deg,var(--sky-500),var(--sky-600));
+      color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .dialog .body{ padding:14px; overflow:auto}
+    .dialog .footer{ padding:12px; display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--slate-200)}
+    .ghost{ background:#fff; border:1px solid var(--slate-300); color:var(--slate-700); border-radius:10px; padding:10px 12px; cursor:pointer}
+    .primary{ background:var(--emerald-500); color:#fff; border:0; border-radius:10px; padding:10px 14px; cursor:pointer; font-weight:800}
+
+    /* Struk style untuk print */
+    @media print {
+      body{ background:#fff; overflow:visible}
+      .no-print{ display:none !important}
+      .receipt{
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+        white-space: pre-wrap;
+      }
+    }
+
+    /* ====== LOGIN SHEET (opsional) ====== */
+    .login-sheet{
+      position:fixed; inset:0; display:grid; place-items:center; 
+      /* Background Gradient */
+      background: linear-gradient(135deg, #000000 0%, #764ba2 100%);
+      /* Opsi Background Gambar (uncomment jika ingin menggunakan gambar) */
+      /* background: url('https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1770&q=80') center/cover no-repeat; */
+      z-index:90;
+    }
+
+    /* Overlay untuk background gambar (jika menggunakan gambar) */
+    /* .login-sheet::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 1;
+    } */
+
+    .login-card{
+      position: relative; /* Penting untuk z-index */
+      width:min(420px, 96vw); 
+      background: rgba(255, 255, 255, 0.95); /* Background semi-transparan */
+      backdrop-filter: blur(10px); /* Efek blur */
+      border-radius:18px; 
+      padding:22px; 
+      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      z-index: 2;
+    }
+    .login-card h2{ margin:0 0 8px}
+    .field{ display:grid; gap:6px; margin-top:10px}
+    .field input{
+      border:1px solid rgba(255, 255, 255, 0.3); 
+      background: rgba(255, 255, 255, 0.8);
+      border-radius:12px; 
+      padding:12px 12px; 
+      font-size:15px;
+      transition: all 0.3s ease;
+    }
+    .field input:focus {
+      background: rgba(255, 255, 255, 1);
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      outline: none;
+    }
+    .login-btn{
+      width:100%; 
+      margin-top:14px; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color:#fff; 
+      border:0; 
+      padding:12px; 
+      border-radius:12px; 
+      cursor:pointer; 
+      font-weight:900;
+      transition: all 0.3s ease;
+    }
+    .login-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 14px rgba(50, 50, 93, 0.1), 0 3px 6px rgba(0, 0, 0, 0.08);
+    }
+    .login-err{ color:var(--rose-500); font-weight:700; display:none}
+    .login-hint{ color:var(--slate-500); font-size:12px}
+  </style>
+</head>
+<body>
+
+  <!-- ====== LOGIN (opsional) ====== -->
+  <div id="loginSheet" class="login-sheet">
+    <div class="login-card">
+      <h2>Login Kasir</h2>
+      <div class="login-hint">Gunakan akun kasir untuk masuk ke aplikasi.</div>
+      <div class="field">
+        <label>Username</label>
+        <input id="loginUser" placeholder="Username" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password" />
+      </div>
+      <button class="login-btn" id="loginBtn">Masuk</button>
+      <div id="loginErr" class="login-err">Username / password salah.</div>
+      <div class="login-hint" style="margin-top:8px"><b> 📠 </b></div>
+    </div>
+  </div>
+
+  <!-- ====== APP BAR ATAS ====== -->
+  <header class="appbar no-print">
+    <div class="brand">
+      <div class="logo">💳</div>
+      <div>
+        <div style="font-size:14px; font-weight:700; opacity:.9">KasirSaung</div>
+        <div style="font-size:11px; opacity:.8">Antarmuka dengan <b>Fitur Terlengkap</b> di kelasnya</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <span class="badge">Table • <span id="tableName">Meja-01</span></span>
+      <span class="badge">Kasir: <span id="cashierName">—</span></span>
+      <span class="badge">Shift: <span id="shiftName">Pagi</span></span>
+      <span class="pill" id="clock">--:--</span>
+      <button class="mini-btn" id="btnAbout">Tentang</button>
+    </div>
+  </header>
+
+  <!-- ====== LAYOUT DUA PANEL ====== -->
+  <main class="app">
+    <!-- PANEL KIRI: PESANAN -->
+    <section class="card left" id="panelLeft">
+      <div class="toolbar no-print">
+        <div class="segmented" id="orderType">
+          <button class="active" data-type="dinein">Dine-in</button>
+          <button data-type="takeaway">Take-away</button>
+          <button data-type="delivery">Delivery</button>
+        </div>
+        <button class="mini-btn" id="btnNewOrder">Order Baru</button>
+        <button class="mini-btn" id="btnHold">Tahan</button>
+        <button class="mini-btn" id="btnRecall">Panggil Tahan</button>
+      </div>
+
+      <div class="order-header">
+        <div class="title">DINE-IN</div>
+        <div style="display:flex; align-items:center; gap:8px">
+          <span class="help">Items: <b id="itemCount">0</b></span>
+          <span class="help">Nota: <b id="orderNo">MS-0001 IKY SAUNG</b></span>
+        </div>
+      </div>
+
+      <div class="order-list" id="orderList">
+        <!-- Baris item pesanan ter-render di sini -->
+      </div>
+
+      <div class="summary">
+        <div class="row">
+          <span>Subtotal</span>
+          <strong id="sumSubtotal">Rp 0</strong>
+        </div>
+
+        <div class="row">
+          <span>Discount</span>
+          <div style="display:flex; align-items:center; gap:6px">
+            <input id="discountInput" type="number" value="0" min="0" step="1000" style="width:120px; text-align:right; border:1px solid var(--slate-300); border-radius:10px; padding:6px 8px" />
+            <span class="help">Rp</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <span>PPN 10%</span>
+          <strong id="sumTax">Rp 0</strong>
+        </div>
+
+        <div class="row">
+          <span>Rounding</span>
+          <div style="display:flex; align-items:center; gap:6px">
+            <select id="roundingSelect" class="select" style="padding:6px 30px 6px 10px">
+              <option value="0">Tidak</option>
+              <option value="100">Ke 100</option>
+              <option value="500">Ke 500</option>
+              <option value="1000">Ke 1.000</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="total-panel">
+          <div>
+            <div style="font-size:12px; color:var(--slate-500)">Total Bayar</div>
+            <div class="grand" id="sumGrand">Rp 0</div>
+          </div>
+          <div style="display:flex; gap:8px">
+            <button class="secondary-btn" id="btnPrint">Print</button>
+            <button class="secondary-btn" id="btnQR">QRIS</button>
+          </div>
+        </div>
+
+        <div class="pay-actions no-print">
+          <button class="icon-btn" id="btnCash"><span class="big">💵</span>Cash</button>
+          <button class="icon-btn" id="btnDebit"><span class="big">💳</span>Debit</button>
+          <button class="icon-btn" id="btnQRPay"><span class="big">📱</span>QR Pay</button>
+          <button class="icon-btn" id="btnSplit"><span class="big">🔀</span>Split</button>
+          <button class="icon-btn" id="btnCust"><span class="big">🧑</span>Customer</button>
+          <button class="icon-btn" id="btnNote"><span class="big">📝</span>Catatan</button>
+          <button class="icon-btn" id="btnPromo"><span class="big">🏷️</span>Promo</button>
+          <button class="icon-btn" id="btnClear"><span class="big">🗑️</span>Bersihkan</button>
+        </div>
+
+        <div class="checkout-bar no-print">
+          <button class="pay-btn" id="btnCheckout">Rp <span id="payNow">0</span> • Bayar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL KANAN: PRODUK -->
+    <section class="card right" id="panelRight">
+      <div class="topbar no-print">
+        <div class="filters">
+          <select id="category" class="select">
+            <option value="all">All Categories</option>
+            <option value="makanan">Makanan</option>
+            <option value="minuman">Minuman</option>
+            <option value="snack">Snack</option>
+            <option value="paket">Paket Combo</option>
+            <option value="popular">Popular</option>
+            <option value="cafe">Cafe</option>
+            <option value="pastry">Cake & Pastries</option>
+            <option value="resto">Resto</option>
+          </select>
+        </div>
+
+        <div class="search">
+          <span>🔎</span>
+          <input id="searchBox" placeholder="Cari produk..." />
+        </div>
+
+        <div class="barcode">Barcode: <span id="barcodeInfo">—</span></div>
+
+        <button class="mini-btn" id="btnCustom">Custom</button>
+      </div>
+
+      <div class="product-scroller">
+        <div id="chips" class="chips no-print">
+          <button class="chip active" data-chip="all">Semua</button>
+          <button class="chip" data-chip="popular">Popular</button>
+          <button class="chip" data-chip="makanan">Makanan</button>
+          <button class="chip" data-chip="minuman">Minuman</button>
+          <button class="chip" data-chip="snack">Snack</button>
+          <button class="chip" data-chip="paket">Paket</button>
+          <button class="chip" data-chip="cafe">Cafe</button>
+          <button class="chip" data-chip="pastry">Pastry</button>
+        </div>
+
+        <div class="grid" id="productGrid">
+          <!-- Kartu produk ter-render di sini -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====== FOOTER STATUS KECIL ====== -->
+  <div class="footer no-print">
+    v1.0 • Standalone POS • Made with ❤️
+  </div>
+
+  <!-- ====== MODAL: STRUK ====== -->
+  <div id="modalReceipt" class="modal">
+    <div class="dialog">
+      <header>
+        <div>Struk Pembayaran</div>
+        <button class="ghost" data-close="modalReceipt">Tutup</button>
+      </header>
+      <div class="body">
+        <pre class="receipt" id="receiptText">—</pre>
+      </div>
+      <div class="footer">
+        <button class="ghost" onclick="window.print()">Print</button>
+        <button class="primary" data-close="modalReceipt">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: QRIS ====== -->
+  <div id="modalQR" class="modal">
+    <div class="dialog" style="width:min(520px,96vw)">
+      <header>
+        <div>Pembayaran QRIS</div>
+        <button class="ghost" data-close="modalQR">Tutup</button>
+      </header>
+      <div class="body" style="display:grid; place-items:center">
+        <canvas id="qrisCanvas" width="280" height="280" style="border:1px dashed var(--slate-300); border-radius:12px; background:#fff"></canvas>
+        <div class="help" style="margin-top:8px">Scan QR di atas untuk simulasi (dummy)</div>
+      </div>
+      <div class="footer">
+        <button class="primary" data-close="modalQR">Sudah Bayar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: ABOUT (menampilkan gambar referensi yang kamu kirim) ====== -->
+  <div id="modalAbout" class="modal">
+    <div class="dialog">
+      <header>
+        <div>Tentang Aplikasi</div>
+        <button class="ghost" data-close="modalAbout">Tutup</button>
+      </header>
+      <div class="body">
+        <p><b>Kasir iky Saung</b> adalah prototipe POS berbasis web dengan tampilan mirip aplikasi tablet pada gambar referensi yang kamu kirim.</p>
+        <ul>
+          <li>Dua panel: pesanan (kiri) & produk (kanan)</li>
+          <li>Kategori, pencarian, chip filter</li>
+          <li>Diskon manual, PPN 10%, pembulatan ke 100/500/1000</li>
+          <li>Print/QRIS/Checkout + struk</li>
+        </ul>
+        <div style="margin:10px 0; font-weight:700">Gambar Referensi:</div>
+        <img src="images/background.jpg" alt="Referensi" style="display:none" />
+        <!-- NOTE:
+          Kamu menyertakan gambar UI (bukan foto produk tertentu). Di sini
+          aku tidak perlu menampilkan gambar itu di UI utama, tapi aku sediakan
+          bagian About untuk menyatakan referensi. Jika ingin, kamu bisa ganti
+          <img> ini ke file lokal kamu sendiri.
+        -->
+        <p class="help">UI ini tidak bergantung pada gambar di atas; semua fitur berjalan mandiri.</p>
+      </div>
+      <div class="footer">
+        <button class="primary" data-close="modalAbout">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    //  KONFIGURASI & DATA
+    // ============================================================
+
+    // Aktifkan/matikan login sheet
+    const ENABLE_LOGIN = true;
+
+    // Akun sederhana
+    const USERS = [
+      {username:"iky", password:"123"},
+      {username:"kiki", password:"1907"}
+    ];
+
+    // Data produk: name, price, category, image, tags (opsional)
+    // Menggunakan banyak item agar mirip grid pada gambar.
+    const PRODUCTS = [
+      // ==== Makanan (menu utama / resto) ====
+      {id:1, name:"Nasi Goreng Spesial", price:25000, cat:"makanan", popular:true, img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Nasi_Goreng.jpg/800px-Nasi_Goreng.jpg"},
+      {id:2, name:"Mie Ayam Bakso", price:22000, cat:"makanan", popular:true, img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Mie_Ayam_Bakso.jpg/800px-Mie_Ayam_Bakso.jpg"},
+      {id:3, name:"Sate Ayam Madura", price:28000, cat:"makanan", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Sate_Ayam.jpg/800px-Sate_Ayam.jpg"},
+      {id:4, name:"Gado-Gado Jakarta", price:20000, cat:"makanan", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Gado-gado.jpg/800px-Gado-gado.jpg"},
+      {id:5, name:"Soto Ayam Lamongan", price:24000, cat:"makanan", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Soto_Ayam_Lamongan.jpg/800px-Soto_Ayam_Lamongan.jpg"},
+      {id:6, name:"Rendang Sapi", price:35000, cat:"makanan", popular:true, img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Rendang.jpg/800px-Rendang.jpg"},
+      {id:7, name:"Ayam Bakar Taliwang", price:32000, cat:"makanan", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Ayam_Taliwang.jpg/800px-Ayam_Taliwang.jpg"},
+      {id:8, name:"Pempek Palembang", price:26000, cat:"makanan", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Pempek.jpg/800px-Pempek.jpg"},
+      
+      // ==== Minuman ====
+      {id:9, name:"Es Teh Manis", price:5000, cat:"minuman", popular:true, img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Es_teh_manis.jpg/800px-Es_teh_manis.jpg"},
+      {id:10, name:"Jus Alpukat", price:15000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Avocado_juice.jpg/800px-Avocado_juice.jpg"},
+      {id:11, name:"Es Campur", price:12000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Es_campur.jpg/800px-Es_campur.jpg"},
+      {id:12, name:"Teh Botol", price:6000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Teh_Botol.jpg/800px-Teh_Botol.jpg"},
+      {id:13, name:"Kopi Hitam", price:8000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.jpg/800px-A_small_cup_of_coffee.jpg"},
+      {id:14, name:"Jus Jeruk", price:10000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Orange_juice_1.jpg/800px-Orange_juice_1.jpg"},
+      {id:15, name:"Air Mineral", price:4000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Mineral_water.jpg/800px-Mineral_water.jpg"},
+      {id:16, name:"Soda Gembira", price:9000, cat:"minuman", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Soda_gembira.jpg/800px-Soda_gembira.jpg"},
+      
+      // ==== Snack ====
+      {id:17, name:"Pisang Goreng", price:10000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Pisang_goreng.jpg/800px-Pisang_goreng.jpg"},
+      {id:18, name:"Tahu Isi", price:8000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Tahu_isi.jpg/800px-Tahu_isi.jpg"},
+      {id:19, name:"Cireng", price:7000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Cireng.jpg/800px-Cireng.jpg"},
+      {id:20, name:"Bakwan", price:6000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Bakwan.jpg/800px-Bakwan.jpg"},
+      {id:21, name:"Risol Mayo", price:9000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Risol_mayonnaise.jpg/800px-Risol_mayonnaise.jpg"},
+      {id:22, name:"Pempek Lenjer", price:12000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Pempek_lenjer.jpg/800px-Pempek_lenjer.jpg"},
+      {id:23, name:"Lumpia Semarang", price:11000, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Lumpia_Semarang.jpg/800px-Lumpia_Semarang.jpg"},
+      {id:24, name:"Kroket", price:8500, cat:"snack", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Kroket.jpg/800px-Kroket.jpg"},
+      
+      // ==== Paket Combo ====
+      {id:25, name:"Paket A (Nasi+Ayam+Teh)", price:35000, cat:"paket", popular:true, img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Fried_chicken_rice.jpg/800px-Fried_chicken_rice.jpg"},
+      {id:26, name:"Paket B (Nasi+Sapi+Jus)", price:45000, cat:"paket", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Beef_rice.jpg/800px-Beef_rice.jpg"},
+      {id:27, name:"Paket C (Mie+Ayam+Es)", price:30000, cat:"paket", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Chicken_noodles.jpg/800px-Chicken_noodles.jpg"},
+      {id:28, name:"Paket D (Nasi+Ikan+Teh)", price:40000, cat:"paket", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Fish_rice.jpg/800px-Fish_rice.jpg"},
+      
+      // ==== Cafe ====
+      {id:29, name:"Cappuccino", price:18000, cat:"cafe", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Cappuccino.jpg/800px-Cappuccino.jpg"},
+      {id:30, name:"Latte", price:20000, cat:"cafe", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Latte_art.jpg/800px-Latte_art.jpg"},
+      {id:31, name:"Mocha", price:22000, cat:"cafe", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Mocha.jpg/800px-Mocha.jpg"},
+      {id:32, name:"Vanilla Latte", price:21000, cat:"cafe", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Vanilla_latte.jpg/800px-Vanilla_latte.jpg"},
+      
+      // ==== Pastry ====
+      {id:33, name:"Croissant", price:12000, cat:"pastry", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Croissant.jpg/800px-Croissant.jpg"},
+      {id:34, name:"Chocolate Cake", price:25000, cat:"pastry", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Chocolate_cake.jpg/800px-Chocolate_cake.jpg"},
+      {id:35, name:"Cheese Cake", price:28000, cat:"pastry", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Cheesecake.jpg/800px-Cheesecake.jpg"},
+      {id:36, name:"Apple Pie", price:22000, cat:"pastry", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Apple_pie.jpg/800px-Apple_pie.jpg"},
+      
+      // ==== Resto (menu khusus) ====
+      {id:37, name:"Steak Ayam", price:38000, cat:"resto", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Chicken_steak.jpg/800px-Chicken_steak.jpg"},
+      {id:38, name:"Spaghetti Carbonara", price:35000, cat:"resto", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Spaghetti_carbonara.jpg/800px-Spaghetti_carbonara.jpg"},
+      {id:39, name:"Salad Caesar", price:28000, cat:"resto", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Caesar_salad.jpg/800px-Caesar_salad.jpg"},
+      {id:40, name:"Soup Ayam", price:15000, cat:"resto", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Chicken_soup.jpg/800px-Chicken_soup.jpg"}
+    ];
+
+    // ============================================================
+    //  STATE & UTILITAS
+    // ============================================================
+    const state = {
+      cashier: "—",
+      orderType: "dinein",
+      items: [], // {id, name, price, qty}
+      discount: 0,
+      rounding: 0,
+      holds: [], // daftar pesanan yg ditahan
+      orderNumber: 1
+    };
+
+    const el = (sel) => document.querySelector(sel);
+    const els = (sel)=> Array.from(document.querySelectorAll(sel));
+    const fmt = (n)=> "Rp " + (Math.round(n)||0).toLocaleString("id-ID");
+    const nowTime = ()=> new Date().toLocaleTimeString("id-ID",{hour:'2-digit',minute:'2-digit'});
+
+    function compute(){
+      const subtotal = state.items.reduce((a,b)=> a + b.price*b.qty, 0);
+      const tax = Math.max(0, (subtotal - state.discount) * 0.10);
+      let grand = subtotal - state.discount + tax;
+      // Rounding ke kelipatan tertentu jika dipilih
+      if(state.rounding && state.rounding>0){
+        const step = state.rounding;
+        grand = Math.round(grand/step)*step;
+      }
+      return {subtotal, tax, grand};
+    }
+
+    function nextOrderNo(){
+      state.orderNumber++;
+      return "MS-" + String(state.orderNumber).padStart(4,"0");
+    }
+
+    // Simulasi generator QR sederhana (bukan QR asli)
+    function drawFakeQR(canvas, seed="MSPOS"){
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = "#fff"; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = "#000";
+      // kotak finder
+      const s=40;
+      const boxes=[[20,20],[W-20-s,20],[20,H-20-s]];
+      boxes.forEach(([x,y])=>{
+        ctx.fillRect(x,y,s,s);
+        ctx.fillStyle="#fff"; ctx.fillRect(x+8,y+8,s-16,s-16);
+        ctx.fillStyle="#000"; ctx.fillRect(x+14,y+14,s-28,s-28);
+        ctx.fillStyle="#000";
+      });
+      // random dots
+      let rnd = xmur3(seed);
+      for(let i=0;i<1600;i++){
+        const x = Math.floor(rnd()*W);
+        const y = Math.floor(rnd()*H);
+        if((x<20||x>W-20-s||y<20||y>H-20-s) || ((x>60&&x<W-60)&&(y>60&&y<H-60))){
+          ctx.fillRect(x,y,2,2);
+        }
+      }
+    }
+    function xmur3(str) { // PRNG simple utk pola QR palsu
+      for(var i = 0, h = 1779033703 ^ str.length; i < str.length; i++)
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353), h = h << 13 | h >>> 19;
+      return function() {
+        h = Math.imul(h ^ h >>> 16, 2246822507);
+        h = Math.imul(h ^ h >>> 13, 3266489909);
+        return ((h ^= h >>> 16) >>> 0) / 4294967296;
+      }
+    }
+
+    // ============================================================
+    //  RENDER — PANEL KIRI (PESANAN)
+    // ============================================================
+    function renderOrder(){
+      const list = el("#orderList");
+      list.innerHTML = "";
+
+      state.items.forEach((it, idx)=>{
+        const row = document.createElement("div");
+        row.className = "order-item";
+        row.innerHTML = `
+          <div class="name">${it.name}</div>
+          <div class="qty-group">
+            <button class="qty-btn" data-act="minus" data-index="${idx}">−</button>
+            <div class="qty-num">${it.qty}</div>
+            <button class="qty-btn" data-act="plus" data-index="${idx}">+</button>
+          </div>
+          <div class="price">${fmt(it.price)}</div>
+          <button class="remove-btn" title="Hapus" data-act="remove" data-index="${idx}">×</button>
+        `;
+        list.appendChild(row);
+      });
+
+      // Ringkasan
+      const {subtotal, tax, grand} = compute();
+      el("#sumSubtotal").textContent = fmt(subtotal);
+      el("#sumTax").textContent = fmt(tax);
+      el("#sumGrand").textContent = fmt(grand);
+      el("#payNow").textContent = grand.toLocaleString("id-ID");
+      el("#itemCount").textContent = state.items.reduce((a,b)=>a+b.qty,0);
+
+      // Event qty & remove (delegasi di sini)
+      els(".qty-btn").forEach(btn=>{
+        btn.onclick = ()=>{
+          const i = +btn.dataset.index;
+          if(btn.dataset.act==="plus"){ state.items[i].qty++; }
+          if(btn.dataset.act==="minus"){ state.items[i].qty = Math.max(1, state.items[i].qty-1); }
+          renderOrder();
+        }
+      });
+      els(".remove-btn").forEach(btn=>{
+        btn.onclick = ()=>{
+          const i = +btn.dataset.index;
+          state.items.splice(i,1);
+          renderOrder();
+        }
+      });
+    }
+
+    // ============================================================
+    //  RENDER — PANEL KANAN (PRODUK)
+    // ============================================================
+    function renderProducts(){
+      const q = el("#searchBox").value.trim().toLowerCase();
+      const catSel = (el("#category").value||"all");
+      // chip aktif (jika ada)
+      const activeChip = (els(".chip").find(c=>c.classList.contains("active"))?.dataset.chip)||"all";
+
+      let list = PRODUCTS.slice();
+
+      // Filter by kategori dropdown
+      if(catSel!=="all"){
+        list = list.filter(p=>p.cat===catSel);
+      }
+      // Filter chip
+      if(activeChip!=="all"){
+        if(activeChip==="popular") list = list.filter(p=>p.popular);
+        else list = list.filter(p=>p.cat===activeChip);
+      }
+      // Search
+      if(q){
+        list = list.filter(p=> p.name.toLowerCase().includes(q));
+      }
+
+      const grid = el("#productGrid");
+      grid.innerHTML = "";
+
+      list.forEach(p=>{
+        const card = document.createElement("div");
+        card.className = "product";
+        card.innerHTML = `
+          <a class="thumb"><img src="${p.img}" alt="${p.name}"></a>
+          <div class="meta">
+            <div class="title">${p.name}</div>
+            <div class="price">${fmt(p.price)}</div>
+          </div>
+        `;
+        card.onclick = ()=> addToCart(p.id);
+        grid.appendChild(card);
+      });
+    }
+
+    // ============================================================
+    //  ACTIONS
+    // ============================================================
+    function addToCart(productId){
+      const p = PRODUCTS.find(x=>x.id===productId);
+      if(!p) return;
+      const found = state.items.find(x=>x.id===productId);
+      if(found) found.qty++;
+      else state.items.push({id:p.id, name:p.name, price:p.price, qty:1});
+      renderOrder();
+    }
+
+    function clearOrder(silent=false){
+      state.items = [];
+      state.discount = 0;
+      el("#discountInput").value = 0;
+      if(!silent) alert("Keranjang dibersihkan.");
+      renderOrder();
+    }
+
+    function holdOrder(){
+      if(state.items.length===0){ alert("Tidak ada item untuk ditahan."); return; }
+      state.holds.push( JSON.parse(JSON.stringify(state.items)) );
+      clearOrder(true);
+      alert("Pesanan ditahan. Total hold: " + state.holds.length);
+    }
+
+    function recallHold(){
+      if(state.holds.length===0){ alert("Tidak ada pesanan tertahan."); return; }
+      state.items = state.holds.shift();
+      renderOrder();
+    }
+
+    function updateHeaderType(){
+      const map = {dinein:"DINE-IN", takeaway:"TAKE-AWAY", delivery:"DELIVERY"};
+      el(".order-header .title").textContent = map[state.orderType]||"ORDER";
+    }
+
+    function createReceiptText(paymentMethod="Cash"){
+      const {subtotal, tax, grand} = compute();
+      const lines = [];
+      lines.push("===== STRUK IKY SAUNG =====");
+      lines.push("Alamat : Jl.PANGERAN No.1907,JAWA BARAT,GARUT");
+      lines.push("Telp   : 0895-3231-5698");
+      lines.push("--------------------------------");
+      lines.push("Kasir  : " + state.cashier);
+      lines.push("Waktu  : " + new Date().toLocaleString("id-ID"));
+      lines.push("Tipe   : " + state.orderType.toUpperCase());
+      lines.push("Nota   : " + el("#orderNo").textContent);
+      lines.push("--------------------------------");
+      state.items.forEach(it=>{
+        lines.push(`${it.name} x${it.qty}  ${fmt(it.price*it.qty)}`);
+      });
+      lines.push("--------------------------------");
+      lines.push(`Subtotal    : ${fmt(subtotal)}`);
+      lines.push(`Discount    : ${fmt(state.discount)}`);
+      lines.push(`PPN (10%)   : ${fmt(tax)}`);
+      lines.push(`Rounding    : ${fmt(state.rounding)}`);
+      lines.push(`TOTAL       : ${fmt(grand)}`);
+      lines.push(`Pembayaran  : ${paymentMethod}`);
+      lines.push("--------------------------------");
+      lines.push("Terima kasih dan selamat menikmati!");
+      return lines.join("\n");
+    }
+
+    function showModal(id){ el("#"+id).classList.add("show"); }
+    function hideModal(id){ el("#"+id).classList.remove("show"); }
+
+    // ============================================================
+    //  EVENT BINDING
+    // ============================================================
+    function bindEvents(){
+      // Order type segmented
+      els("#orderType button").forEach(btn=>{
+        btn.onclick = ()=>{
+          els("#orderType button").forEach(b=>b.classList.remove("active"));
+          btn.classList.add("active");
+          state.orderType = btn.dataset.type;
+          updateHeaderType();
+        }
+      });
+
+      // Discount & rounding
+      el("#discountInput").addEventListener("input", e=>{
+        const val = Math.max(0, Number(e.target.value||0));
+        state.discount = val;
+        renderOrder();
+      });
+      el("#roundingSelect").addEventListener("change", e=>{
+        state.rounding = Number(e.target.value||0);
+        renderOrder();
+      });
+
+      // Produk filters
+      el("#searchBox").addEventListener("input", renderProducts);
+      el("#category").addEventListener("change", renderProducts);
+      els(".chip").forEach(c=>{
+        c.onclick = ()=>{
+          els(".chip").forEach(x=>x.classList.remove("active"));
+          c.classList.add("active");
+          renderProducts();
+        }
+      });
+
+      // Buttons kiri
+      el("#btnNewOrder").onclick = ()=>{
+        el("#orderNo").textContent = nextOrderNo();
+        clearOrder(true);
+      };
+      el("#btnHold").onclick = holdOrder;
+      el("#btnRecall").onclick = recallHold;
+      el("#btnClear").onclick = ()=> clearOrder(false);
+
+      // Print & QR
+      el("#btnPrint").onclick = ()=>{
+        el("#receiptText").textContent = createReceiptText("Print Preview");
+        showModal("modalReceipt");
+      };
+      el("#btnQR").onclick = ()=>{
+        drawFakeQR(el("#qrisCanvas"), "MS-"+Date.now());
+        showModal("modalQR");
+      };
+      el("#btnQRPay").onclick = el("#btnQR").onclick;
+
+      // Checkout / metode bayar
+      el("#btnCheckout").onclick = ()=>{
+        el("#receiptText").textContent = createReceiptText("Checkout");
+        showModal("modalReceipt");
+        // reset order setelah checkout
+        clearOrder(true);
+        el("#orderNo").textContent = nextOrderNo();
+      };
+      el("#btnCash").onclick = ()=>{
+        el("#receiptText").textContent = createReceiptText("Cash");
+        showModal("modalReceipt");
+      };
+      el("#btnDebit").onclick = ()=>{
+        el("#receiptText").textContent = createReceiptText("Debit");
+        showModal("modalReceipt");
+      };
+
+      // About modal
+      el("#btnAbout").onclick = ()=> showModal("modalAbout");
+
+      // Modal close buttons
+      els("[data-close]").forEach(b=>{
+        b.onclick = ()=> hideModal(b.getAttribute("data-close"));
+      });
+
+      // Keyboard shortcuts (contoh)
+      window.addEventListener("keydown", (ev)=>{
+        if(ev.key==="F9"){ ev.preventDefault(); el("#btnCheckout").click(); }
+        if(ev.key==="Escape"){ els(".modal.show").forEach(m=>m.classList.remove("show")); }
+        if(ev.key==="F2"){ ev.preventDefault(); el("#searchBox").focus(); }
+      });
+
+      // Simulasi barcode — klik dua kali judul untuk generate kode acak
+      el(".brand").ondblclick = ()=>{
+        const code = "BRCD-" + Math.random().toString(36).slice(2,8).toUpperCase();
+        el("#barcodeInfo").textContent = code;
+      }
+    }
+
+    // ============================================================
+    //  LOGIN
+    // ============================================================
+    function initLogin(){
+      if(!ENABLE_LOGIN){
+        el("#loginSheet").style.display="none";
+        state.cashier="Kasir 1";
+        el("#cashierName").textContent = state.cashier;
+        return;
+      }
+      el("#loginBtn").onclick = ()=>{
+        const u = el("#loginUser").value.trim();
+        const p = el("#loginPass").value;
+        const f = USERS.find(x=>x.username===u && x.password===p);
+        if(f){
+          state.cashier = f.name || u;
+          el("#cashierName").textContent = state.cashier;
+          el("#loginSheet").style.display="none";
+        }else{
+          el("#loginErr").style.display="block";
+        }
+      };
+    }
+
+    // ============================================================
+    //  INIT
+    // ============================================================
+    function tickClock(){ el("#clock").textContent = nowTime(); }
+    function init(){
+      bindEvents();
+      initLogin();
+      renderProducts();
+      renderOrder();
+      updateHeaderType();
+      tickClock();
+      setInterval(tickClock, 1000);
+    }
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>
